@@ -9,7 +9,7 @@ CFLAGS = -g -c -Wall $(INCLUDE)
 COMPILE.c=$(GCC) $(CFLAGS) $(INCLUDE)
 
 SRCS = classifier.c conn_stats.c flow_stats.c rl_stats.c main.c process.c rate_limit.c \
-	 dward_ioctl.c get_packet_info.c
+	 dward_ioctl.c get_packet_info.c 
 OBJS = $(SRCS:.c=.o)
 
 ALL:	$(OBJS) 

@@ -83,7 +83,8 @@ void parse_packets(unsigned char* buffer, int plen, int packet_count)
 	  seqnum = (__u32)ntohl(tcp->seq);
 	  acknum = (__u32)ntohl(tcp->ack);
           /* printf("Packet from %s:%d ", inet_ntoa(sin), sport);
-	     printf(" to %s:%d \n", inet_ntoa(din), dport);*/
+	  	   printf(" to %s:%d \n", inet_ntoa(din), dport);
+	  fflush(stdout); */
 	  /* Define type of packet here */
 	  if (tcp->syn)
 	    {

@@ -1,4 +1,4 @@
-sudo insmod /users/mirkovic/dward_release/kernel/gst.o plen=40
-sudo insmod /users/mirkovic/dward_release/kernel/rl.o LOCAL_ADDRESS=1.1.1.1 LOCAL_MASK=16
-cd /users/mirkovic/dward_release
-./dward -abs -C -s -rt red_team_stats -i eth0 >/users/mirkovic/dward_release/dward_dump &
+sudo insmod /root/dward-linux/kernel/gst.o plen=40
+sudo insmod /root/dward-linux/kernel/rl.o LOCAL_ADDRESS=131.179.187.107 LOCAL_MASK=24
+cd /root/dward-linux
+./dward -s >/root/dward-linux/dward_dump &

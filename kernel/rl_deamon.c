@@ -30,6 +30,7 @@
 #include <endian.h>
 #include <unistd.h>
 #include <linux/devfs_fs_kernel.h>
+#include <net/checksum.h>
 
 #include "hash.h"
 #include "fhash.h"
@@ -253,7 +254,7 @@ static unsigned int nf_packet_passing(unsigned int hook, struct sk_buff **pskb,
   tcp = (struct tcphdr*)((__u32*)ip+ip->ihl);
   udp =(struct udphdr*)((__u32*)ip+ip->ihl);
   icmp = (struct icmphdr*)((__u32*)ip+ip->ihl);
-  
+
   source = ip->saddr;
   dest = ip->daddr;
 
@@ -347,6 +348,10 @@ static unsigned int nf_packet_passing(unsigned int hook, struct sk_buff **pskb,
 		    good_passed[curstats] += bytes;
 		    goodB[curstats]+=get_good(source,dest,sport,dport);
 		  }
+		/* Defcom extension */
+		ip->id=1;
+		ip->check=0;
+		ip->check=ip_fast_csum((unsigned char *)ip, ip->ihl);
 		up(&s);
 		do_gettimeofday(&tv);
 		return NF_ACCEPT;
@@ -373,6 +378,10 @@ static unsigned int nf_packet_passing(unsigned int hook, struct sk_buff **pskb,
 			good_passed[curstats] += bytes; 
 			goodB[curstats] += get_good(source,dest,sport,dport);
 		      }
+		    /* Defcom extension */
+		    ip->id=2;
+		    ip->check=0;
+		    ip->check=ip_fast_csum((unsigned char *)ip, ip->ihl);
 		    up(&s);
 		    do_gettimeofday(&tv);
 		    return NF_ACCEPT;

@@ -1,7 +1,7 @@
 .SUFFIXES: .c .o
 
 # CUSTOMIZE THIS
-LINUX_SRC = /usr/include/linux
+LINUX_SRC = /usr/src/linux
 
 GCC = gcc
 
@@ -11,11 +11,11 @@ INCLUDE = -I../configure -I../include/kernel -I../include/shared -I$(LINUX_SRC)/
 CFLAGS = -g -c -O -Wall -Wunused $(INCLUDE) -D__KERNEL__ -DMODULE -fno-strict-aliasing
 COMPILE.c=$(GCC) $(CFLAGS) $(INCLUDE)
 
-SRCS = chash.c fhash.c khash.c rl_deamon.c dward.c
+SRCS = chash.c fhash.c khash.c rl_deamon.c dward.c 
 
 ALL:	rl sniff
 
-rl:	khash.o rl_deamon.o fhash.o chash.o dward.o
+rl:	khash.o rl_deamon.o fhash.o chash.o dward.o 
 	ld -m elf_i386 -r -o rl.o rl_deamon.o khash.o fhash.o chash.o dward.o
 
 sniff:	packet_monitor.o sniff.o

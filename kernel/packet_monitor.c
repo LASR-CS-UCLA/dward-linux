@@ -84,7 +84,7 @@ static unsigned int nf_packet_passing(unsigned int hook, struct sk_buff **pskb,
 				      const struct net_device *outdev, 
 				      int (*okfn)(struct sk_buff *)) 
 { 
-  if ((packet_count+1)*plen < BUF_LEN)
+    if ((packet_count+1)*plen < BUF_LEN)
     {
       struct iphdr *ip=(*pskb)->nh.iph;
       if (plen <= ntohs(ip->tot_len))

@@ -1,0 +1,12 @@
+#!/bin/sh
+
+if [ $# -ne 1 ]; then
+  echo "Usage: start_all_dwards <dward file>"
+  exit -1
+fi
+
+for DWARD in `cat $1`
+do
+  echo "Starting dward on ${DWARD}."
+  ssh -C root@${DWARD} "/software/dward_release/scripts/start_dward"
+done

@@ -1,0 +1,32 @@
+ssh -C root@131.179.187.103 "/root/demo/cleo/cleo M STOP -F /root/demo/cleo/slaves.txt -T 131.179.189.110 > /root/dummy &"
+ssh -C root@131.179.187.103 "pkill -9 netreport > /root/kill &"
+ssh -C root@131.179.187.103 "/root/demo/sshclean &"
+ssh -C root@131.179.187.106 "pkill -9 netreport > /root/kill &"
+ssh -C root@131.179.187.106 "/root/demo/sshclean &"
+ssh -C root@131.179.189.110 "pkill -9 netreport > /root/kill &"
+ssh -C root@131.179.189.110 "/root/demo/sshclean &"
+pkill -9 dward > /root/dummy &
+rmmod rl > /root/dummy &
+ssh -C root@131.179.187.106 "/usr/sbin/netreport 131.179.187.106 131.179.187.107 7777 > /root/dummy &"
+ssh -C root@131.179.187.103 "/usr/sbin/netreport 131.179.187.103 131.179.187.107 7777 > /root/dummy &"
+ssh -C root@131.179.189.110 "/usr/sbin/netreport 131.179.189.110 131.179.189.107 7777 > /root/dummy &"
+insmod /root/ddos_save/kernel_level/kernel/rl.o drop=1 
+/root/ddos_save/kernel_level/dward -gs -usc -tt -n -i eth1 > /root/dw &
+tcpdump -i eth1 -n src or dst 131.179.189.110 > outerhub2.txt &
+tcpdump -i eth0 -n src or dst 131.179.189.110 > innerhub2.txt &
+sleep 13
+#Starting the legitimate transfer from attacker to victim,15,2
+ssh -C root@131.179.187.103 "/root/test > /root/dummy1 &"
+sleep 35
+#Starting increasing rate attack from 0 to 10K in 30 sec,50,2
+ssh -C root@131.179.187.103 "/root/demo/cleo/cleo M -t TCP -d GON 30 -r 10000 -p 100 -F /root/demo/cleo/slaves.txt -T 131.179.189.110 > /root/dummy &"
+sleep 32
+#Starting the legitimate transfer from client to victim,80,2
+ssh -C root@131.179.187.106 "/root/test > /root/dummy1 &"
+sleep 60
+#Stopping the attack,140,2
+ssh -C root@131.179.187.103 "/root/demo/cleo/cleo M STOP -F /root/demo/cleo/slaves.txt -T 131.179.189.110 > /root/dummy &"
+sleep 200
+pkill -9 tcpdump &
+
+

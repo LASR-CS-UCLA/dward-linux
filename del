@@ -1,0 +1,13 @@
+rm -f *~ *# *.bak .#*
+rm -f configure/*~ configure/*# configure/*.bak configure/.#*
+rm -f include/*~ include/*# include/*.bak include/.#*
+rm -f include/kernel/*~ include/kernel/*# include/kernel/*.bak include/kernel/.#*
+rm -f include/shared/*~ include/shared/#* include/shared/*.bak include/shared/.#*
+rm -f include/application/*~ include/application/*# include/application/*.bak include/application/.#*
+rm -f shared/*~ shared/*# shared/*.bak shared/.#*
+rm -f kernel/*~ kernel/*# kernel/*.bak kernel/.#*
+rm -f application/*~ application/*# application/*.bak application/.#*
+rm -f gui/*~ gui/*# gui/*.bak gui/.#* 
+rm -f gui/topologies/*~ gui/topologies/*# gui/topologies/*.bak gui/topologies/.#* 
+rm -f gui/scenarios/*~ gui/scenarios/*# gui/scenarios/*.bak gui/scenarios/.#* 
+rm -f pseudocode/*~ pseudocode/*# pseudocode/*.bak pseudocode/.#*	

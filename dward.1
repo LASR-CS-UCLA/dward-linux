@@ -1,0 +1,66 @@
+.\" Process this file with
+.\" groff -man -Tascii dward.1
+.\"
+.TH D-WARD 1 "JANUARY 2003" Linux "User Manuals"
+.SH NAME
+D-WARD \- source-based DDoS defense tool
+.SH SYNOPSIS
+.na
+.B dward [ -d | -dd ] [ -s ] [ -C ] [ -abs] [ -rep \fItracedir\fP ]
+.br
+.ti +6
+.B  [ -inc ] [ -gs | -g \fIserverIP\fP ] [ -rt \fIrtdir\fP ] 
+.br
+.ti +6
+.B [ libpcap options ]
+
+.SH DESCRIPTION
+.B D-WARD
+is a source-based DDoS defense tool that prevents outgoing attacks from the deploying network. It uses \fIlibpcap\fP functions to monitor packets at the application level and gather necessary statistics for attack detection. Once the attack is detected, rate limit is placed on the aggregate outgoing flow to the victim. D-WARD attempts to detect legitimate connections within the flow, that should be served regardless of the rate limit. 
+
+D-WARD acts in concert with kernel module \fBkernel/rl.o\fP. If the module is installed, rate limit information and list of legitimate connections will be inserted in the kernel via system calls. Kernel then does traffic shaping, enforcing the rate limit and detecting and forwarding packets from legitimate connections that are part of a rate-limited flow. 
+
+.SH OPTIONS
+.TP 
+.B \-d
+Print debug information in \fIdebug\fP directory.
+.TP 
+.B \-dd
+Print more detailed debug information in \fIdebug\fP directory.
+.TP 
+.B \-s 
+.RB "Print statistics information in \fIstats\fP directory. File \fIstats.txt\fP contains charting-ready statistics on \fBtotal\fP outgoing data flow through D-WARD in 6 columns: time, number of legitimate packets dropped, number of legitimate packets forwarded, number of attack packets dropped, number of attack packets forwarded, and attack detection flag. Differentiation between legitimate and attack packets " "for statistics gathering purposes only" " is done using TOS value in IP header field (see \fBREADME.txt\fP). File \fIrlstats.txt\fP contains charting-ready data in 3 columns: time, rate limit, and victim IP. File \fItime.txt\fP contains detection time, and time when the attack flow is constrained below 5%"
+.TP 
+.B \-C
+Communicate with COSSACK defense system to achieve cooperative defense. 
+.TP 
+.B \-abs
+Log absolute time for red team logs. If this is not set, relative time will be logged, from start of D-WARD run. 
+.TP 
+.B \-rep
+Read packet data from tracefiles in directory \fItracedir\fP instead of using \fIlibpcap\fP to catch live traffic. These files must be in special format.
+.TP 
+.B \-inc
+Use extended statistics to detect slowly increasing attacks.
+.TP 
+.B \-gs
+Contact GUI server on the same machine to report traffic statistics each second.
+.TP 
+.B \-g
+Contact GUI server on machine \fIserverIP\fP to report traffic statistics each second.
+.TP 
+.B \-rt
+Collect data for Red Team experiment in \fIrtdir\fP.
+
+For \fIlibpcap options\fP see libpcap manual or look at man pages of \fItcpdump\fP.
+
+.SH BUGS
+None so far. If you discover a bug, please E-mail authors so that it can be fixed.
+.SH AUTHOR
+Jelena Mirkovic <sunshine@cs.ucla.edu>
+
+
+
+
+
+

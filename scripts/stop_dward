@@ -1,4 +1,0 @@
-sudo pkill -9 dward > /dev/null &
-sleep 1
-sudo rmmod rl
-sudo rmmod gst

@@ -1,5 +1,5 @@
-JAVAC = /software/j2sdk1.4.1_01/bin/javac 
-JAVAINCL =  -I/software/j2sdk1.4.1_01/include -I/software/j2sdk1.4.1_01/include/linux
+JAVAC = /usr/java/j2sdk1.4.0/bin/javac 
+JAVAINCL =  -I/usr/java/j2sdk1.4.0/include -I/usr/java/j2sdk1.4.0/include/linux
 JAVALIB = -lJavaNativeSocket
 JAVAFLAGS = -deprecation
 

@@ -67,6 +67,9 @@ extern int INC;
 /* Debug file */
 FILE* classdebug;
 
+/* DefCOM flag */ 
+extern int DefCOM;
+
 /* Function and flag for multicast communication */
 void sendMulticastMessage(char*, int);
 extern int COSSACK;
@@ -89,6 +92,12 @@ void multiparam_classify(struct hash_entry* he)
   int isAttack = NO_ATTACK;
  
   fs->old_classification = fs->classification;
+  /* DefCOM signal overrides our detection */
+  if(DefCOM && fs->DefCOM_attack)
+    {
+      isAttack=TCP_ATTACK;
+      fs->DefCOM_attack = FALSE;
+    }
   /* COSSACK signal overrides our detection */
   if(COSSACK && fs->COSSACK_new)
     {

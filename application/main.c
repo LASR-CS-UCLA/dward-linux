@@ -108,6 +108,82 @@ FILE* coss_stats = NULL;
 FILE* dward_stats = NULL;
 FILE* dward_stats_parsable = NULL;
 
+/*********** DefCOM  RELATED ***********/
+int DefCOM = FALSE;
+
+/* Socket on which to listen */
+int defsock = -1;
+
+void parse_defcom_message(char* message)
+{
+  int kind, count=0;
+  char temp[80];
+  get_word(message, &count, temp);
+  if (atoi(temp) == 1)
+    {
+      int index;
+      /* Alert message */
+      eat_space(message,&count);
+      get_word(message, &count, temp);
+      /* Ignore sender, get victim */
+      eat_space(message,&count);
+      get_word(message, &count, temp);
+      index=find_flow(temp);
+      if (index != NOT_FOUND)
+	{
+	  set_alert(inet_addr(temp));
+	}
+    }
+  else if (atoi(temp) == 2)
+    {
+      int index;
+      char address[80];
+      /* Rate limit message */
+      eat_space(message,&count);
+      get_word(message, &count, temp);
+      /* Ignore sender, get victim */
+      eat_space(message,&count);
+      get_word(message, &count, address);      
+      index=find_flow(address);
+      if (index != NOT_FOUND)
+	{
+	  /* Get rate limit */
+	  eat_space(message,&count);
+	  get_word(message, &count, temp);
+	  set_rate_limit(inet_addr(address), atoi(temp));
+	}
+    }
+  return;
+}
+
+void receive_defcom()
+{
+  const int BUF_SIZE = 500;
+  struct sockaddr_in their_addr;    
+  fd_set readfds;
+  char buf[BUF_SIZE];
+  int addr_len = sizeof(struct sockaddr_in), n;
+
+  FD_CLR(defsock, &readfds);
+  FD_SET(defsock, &readfds);
+  while (TRUE)
+    {
+      if (select(defsock+1, &readfds, NULL, NULL, NULL) == -1) 
+	{
+	  perror("select");
+	  exit(1);
+	}
+      if (FD_ISSET(defsock,&readfds))
+	{
+	  n=recvfrom(defsock,buf, BUF_SIZE-1, 0,
+			    (struct sockaddr *)&their_addr,&addr_len);
+	  buf[n]=0;
+	  parse_defcom_message(buf);
+	}
+    }
+} 
+
+
 /*********** COSSACK RELATED ***********/
 /* This flag indicates if there is communication 
    between D-WARD entities */
@@ -178,9 +254,8 @@ void process_multicast(char* message)
 	      else 
 		status = 1;
 	    }
-	  /* REMOVE */
 	  if (curfield == LIMIT)
-	    limit =  10000; /*atoi(temp)/8.0;*/
+	    limit = atoi(temp)/8.0;
 	  curfield++;
 	}
       else if (message[i] == '/' && curfield <= SRCS)
@@ -463,7 +538,7 @@ int dward_fd, sniff_fd;
 int main(int argc, char** argv)
 {
   int i;
-  pthread_t threadp, threadgt, threadrt, threadc, threadpm;
+  pthread_t threadp, threadgt, threadrt, threadc, threadpm, threaddef;
   char *targv[10];
   int targc = 0;
   FILE* prefixinfo;
@@ -488,6 +563,8 @@ int main(int argc, char** argv)
       /* Cossack option */
       else if (!strcmp(argv[i],"-C"))
 	COSSACK = TRUE;
+      else if (!strcmp(argv[i],"-D"))
+	DefCOM = TRUE;
       /* Trace replay option */
       else if (!strcmp(argv[i],"-rep"))
 	{
@@ -656,7 +733,29 @@ int main(int argc, char** argv)
   initialize_flows();
   initialize_conns();
   initialize_rl();
-  
+
+  /* If DefCOM communication is enabled */  
+  if (DefCOM)
+    {
+      int on,n;
+      struct sockaddr_in my_addr;    
+      if ((defsock = socket(AF_INET, SOCK_DGRAM, UDP)) == -1) 
+	{
+	  perror("socket");
+	  exit(1);
+	}
+
+      my_addr.sin_family = AF_INET;         // host byte order
+      my_addr.sin_port = htons(DEFPORT);     // short, network byte order
+      my_addr.sin_addr.s_addr = INADDR_ANY; // automatically fill with my IP
+      memset(&(my_addr.sin_zero), '\0', 8); // zero the rest of the struct
+
+      if (bind(defsock, (struct sockaddr *)&my_addr,
+	       sizeof(struct sockaddr)) == -1) {
+	perror("bind");
+      }
+    }
+
   /* If there is communication connect to multicast group */
   if (COSSACK)
     {
@@ -680,6 +779,7 @@ int main(int argc, char** argv)
 		  (void *) &on, sizeof (on));	
       
       n=connect(commfd, (struct sockaddr *)&my_addr, sizeof my_addr);
+
       if (n<0)
 	COSSACK = FALSE;
 
@@ -743,6 +843,10 @@ int main(int argc, char** argv)
 	    temp[j++]=buf[i];
 	}
     }  
+
+  /* Start DefCOM thread */
+  if (DefCOM)
+    pthread_create(&threaddef, NULL, (void*)receive_defcom, NULL); 	
 
   /* Start communication thread */
   if (COSSACK)

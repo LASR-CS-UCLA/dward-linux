@@ -42,6 +42,7 @@
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(2,2,0)
 MODULE_PARM(drop, "i");
 MODULE_PARM(mark, "i");
+MODULE_PARM(defcom,"i");
 MODULE_PARM(LOCAL_ADDRESS, "s");
 MODULE_PARM(LOCAL_MASK, "i");
 #endif
@@ -56,6 +57,9 @@ extern struct file_operations dward_fops;
 /* Local address and mask */
 char *LOCAL_ADDRESS = 0;
 int LOCAL_MASK = 0;
+
+/* Interface with DefCOM */
+defcom = FALSE;
 
 /* Should this module drop any packets. 
    This flag can be set from command line */
@@ -349,9 +353,12 @@ static unsigned int nf_packet_passing(unsigned int hook, struct sk_buff **pskb,
 		    goodB[curstats]+=get_good(source,dest,sport,dport);
 		  }
 		/* Defcom extension */
-		ip->id=1;
-		ip->check=0;
-		ip->check=ip_fast_csum((unsigned char *)ip, ip->ihl);
+  		if (defcom)
+		{
+			ip->id=1;
+			ip->check=0;
+			ip->check=ip_fast_csum((unsigned char *)ip, ip->ihl);
+		}
 		up(&s);
 		do_gettimeofday(&tv);
 		return NF_ACCEPT;
@@ -379,9 +386,12 @@ static unsigned int nf_packet_passing(unsigned int hook, struct sk_buff **pskb,
 			goodB[curstats] += get_good(source,dest,sport,dport);
 		      }
 		    /* Defcom extension */
-		    ip->id=2;
-		    ip->check=0;
-		    ip->check=ip_fast_csum((unsigned char *)ip, ip->ihl);
+		    if (defcom)
+                   {
+		    	ip->id=2;
+		    	ip->check=0;
+		    	ip->check=ip_fast_csum((unsigned char *)ip, ip->ihl);
+		    }
 		    up(&s);
 		    do_gettimeofday(&tv);
 		    return NF_ACCEPT;

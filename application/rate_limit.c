@@ -18,6 +18,9 @@
 #include "dward.h"
 #include "dward.config"
 
+/* DefCOM flag */ 
+extern int DefCOM;
+
 /* COSSACK flag */
 extern int COSSACK;
 
@@ -60,8 +63,16 @@ void variable_rate_limit(struct hash_entry* he)
   rl = find_rate_limit_num(address);
   ftime(tm);
 
-  /* First check if COSSACK has overridden our rate limit */
-  if (COSSACK && fs->COSSACK_timestamp)
+  /* First check if DefCOM has overridden our rate limit */
+  if (DefCOM && fs->DefCOM_rate > 0)
+    {
+      rl=fs->DefCOM_rate;
+      /* Adjust rate limit in hash - 
+	 this will also propagate to kernel */
+      update_rate_limit_num(address,rl);
+    }
+  /* Then check if COSSACK has overridden our rate limit */
+  else if (COSSACK && fs->COSSACK_timestamp)
     {
       int oldrl = getflow(address, RL);
       /* If this is repeated message that the attack 

@@ -96,6 +96,9 @@ struct flow_stats
   int avg_time;
   int full;
   int pos;
+  /* DefCOM fields */
+  int DefCOM_attack;
+  int DefCOM_rate;
   /* COSSACK detected attack flag */
   int COSSACK_attack;
   int COSSACK_rate;

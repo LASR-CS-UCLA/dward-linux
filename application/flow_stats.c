@@ -196,6 +196,8 @@ long add_flow_num(unsigned int address)
   data.track_TCP = data.track_UDP = data.track_ICMP = data.track_OTHER = -1;
   data.avg_time = 0;
   data.pos = 0;
+  data.DefCOM_attack = FALSE;
+  data.DefCOM_rate = -1;
   data.COSSACK_attack = NO_ATTACK;
   data.COSSACK_rate = NOT_FOUND;
   data.COSSACK_type = NO_ATTACK;
@@ -368,6 +370,8 @@ void update_flow_num(unsigned int address, enum direction dir, int bytes, int pr
       data.track_TCP = data.track_UDP = data.track_ICMP = data.track_OTHER = -1;
       data.avg_time = 0;
       data.pos = 0;
+      data.DefCOM_attack = FALSE;
+      data.DefCOM_rate = -1;
       data.COSSACK_attack = NO_ATTACK;
       data.COSSACK_rate = NOT_FOUND;
       data.COSSACK_type = NO_ATTACK;
@@ -569,6 +573,7 @@ void update_flow_num(unsigned int address, enum direction dir, int bytes, int pr
   flowmem -= sizeof(struct timeb);
 }
 
+
 /* Sets/resets  COSSACK flags for given address
    input: unsigned int IP address
           COSSACK flag (TRUE/FALSE) */
@@ -600,6 +605,52 @@ int set_cossack_flag_and_rate(unsigned int address, int flag,
       return 1;
     }
 }
+
+/* Sets attack alert based on message from DefCOM */
+int set_alert(unsigned int address)
+{
+  long index;
+  struct flow_stats* fs;
+  index = find(&address,FlowHash);
+  /* If entry does not exist, return.
+     This should never happen */
+  if (index == NOT_FOUND)
+    {
+      return 0;
+    }
+  else
+    {
+      struct flow_stats *fs = (struct flow_stats*) FlowHash->entries[index].data;
+      /* If this is not duplicate action,
+	 due to large subnet info */
+      fs->DefCOM_attack = TRUE;
+      return 1;
+    }
+}
+
+
+/* Sets rate limit based on message from DefCOM */
+int set_rate_limit(unsigned int address, int rate)
+{
+  long index;
+  struct flow_stats* fs;
+  index = find(&address,FlowHash);
+  /* If entry does not exist, return.
+     This should never happen */
+  if (index == NOT_FOUND)
+    {
+      return 0;
+    }
+  else
+    {
+      struct flow_stats *fs = (struct flow_stats*) FlowHash->entries[index].data;
+      /* If this is not duplicate action,
+	 due to large subnet info */
+      fs->DefCOM_rate = rate;
+      return 1;
+    }
+}
+
 
 /* Reset statistics for a given flow;
    this does not obtain lock since calling function

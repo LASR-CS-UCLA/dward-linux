@@ -1,0 +1,45 @@
+/root/dward-linux/scripts/start_dward
+sleep 2
+/root/dward-linux/scripts/leg_transfer_4_to_10
+sleep 2
+/root/dward-linux/scripts/leg_transfer_4_to_10
+sleep 10
+/root/dward-linux/scripts/start_attack_4_to_10
+sleep 2
+/root/dward-linux/scripts/leg_transfer_4_to_10
+sleep 2
+/root/dward-linux/scripts/leg_transfer_4_to_10
+sleep 2
+/root/dward-linux/scripts/leg_transfer_4_to_10
+sleep 2
+/root/dward-linux/scripts/leg_transfer_4_to_10
+sleep 2
+/root/dward-linux/scripts/leg_transfer_4_to_10
+sleep 2
+/root/dward-linux/scripts/leg_transfer_4_to_10
+sleep 2
+/root/dward-linux/scripts/leg_transfer_4_to_10
+sleep 2
+/root/dward-linux/scripts/leg_transfer_4_to_10
+sleep 2
+/root/dward-linux/scripts/leg_transfer_4_to_10
+sleep 2
+/root/dward-linux/scripts/leg_transfer_4_to_10
+sleep 2
+/root/dward-linux/scripts/leg_transfer_4_to_10
+sleep 2
+/root/dward-linux/scripts/leg_transfer_4_to_10
+sleep 2
+/root/dward-linux/scripts/stop_attack_at_4
+sleep 2
+/root/dward-linux/scripts/leg_transfer_4_to_10
+sleep 2
+/root/dward-linux/scripts/leg_transfer_4_to_10
+sleep 2
+/root/dward-linux/scripts/leg_transfer_4_to_10
+sleep 2
+/root/dward-linux/scripts/leg_transfer_4_to_10
+sleep 2
+/root/dward-linux/scripts/leg_transfer_4_to_10
+sleep 2
+/root/dward-linux/scripts/stop_dward

@@ -15,8 +15,9 @@ SRCS = chash.c fhash.c khash.c rl_deamon.c dward.c
 
 ALL:	rl sniff
 
-rl:	khash.o rl_deamon.o fhash.o chash.o dward.o 
-	ld -m elf_i386 -r -o rl.o rl_deamon.o khash.o fhash.o chash.o dward.o
+rl:	khash.o rl_deamon.o fhash.o chash.o dward.o machines.o
+	ld -m elf_i386 -r -o rl.o rl_deamon.o khash.o fhash.o chash.o  \
+	dward.o machines.o
 
 sniff:	packet_monitor.o sniff.o
 	ld -m elf_i386 -r -o gst.o packet_monitor.o sniff.o

@@ -256,8 +256,6 @@ void variable_rate_limit(struct hash_entry* he)
 	    {
 	      if (droppedB == 0)
 		rl += (RATE_INC * factor);
-	      else if (rl < RATE_ALLOWED)
-		rl += (SLOW_RATE_INC * factor);
 	      if (RED_TEAM)
 		{
 		  if (fs->old_classification != fs->classification)

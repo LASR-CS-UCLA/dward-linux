@@ -1,0 +1,11 @@
+let i=1;
+let max=100; 
+while [ $i -le $max ] ; do
+	/root/dward-linux/scripts/run_test
+	mv stats/stats.txt logs/stats-$i
+	cp /var/log/messages logs/messages-$i	
+	cat /dev/null > /var/log/messages
+	echo "Done for $i"
+	let i=i+1
+done
+exit 0

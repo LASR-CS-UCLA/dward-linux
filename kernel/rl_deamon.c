@@ -37,12 +37,15 @@
 #include "chash.h"
 #include "constants.h"
 #include "dward.h"
+#include "machines.h"
+#include "dward.config"
 
 /* Command line initialization parameter */
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(2,2,0)
 MODULE_PARM(drop, "i");
 MODULE_PARM(mark, "i");
 MODULE_PARM(defcom,"i");
+MODULE_PARM(hm,"i");
 MODULE_PARM(LOCAL_ADDRESS, "s");
 MODULE_PARM(LOCAL_MASK, "i");
 #endif
@@ -59,7 +62,12 @@ char *LOCAL_ADDRESS = 0;
 int LOCAL_MASK = 0;
 
 /* Interface with DefCOM */
-defcom = FALSE;
+int defcom = FALSE;
+
+/* Host models */
+int hm = FALSE;
+struct machine my_hosts[MAX_MACHINES];
+int my_num_machines = 0;
 
 /* Should this module drop any packets. 
    This flag can be set from command line */
@@ -156,9 +164,27 @@ int delflow(unsigned int address)
 /* Addconn system call, inserts new connection */
 int addconn(unsigned int address1, 
 	    unsigned int address2,
-	    unsigned short port1, unsigned short port2, int protocol)
+	    unsigned short port1, unsigned short port2, 
+	    int protocol)
 {
   insert_connection(address1,address2,port1,port2,protocol);
+  /* Validate connection
+     if we are using host models */
+  if (hm)
+    {
+      int i,k;
+      for(i=0;i<my_num_machines;i++)
+	{
+	  if(my_hosts[i].address == address1)
+	    if ((k=find_port(&my_hosts[i],port1))!= NOT_FOUND)
+		    {
+		      /* Validate already inserted record for goodness */
+		      validate_data(&my_hosts[i],k);
+		      /* Try to classify the machine */
+		      classify_machine(&my_hosts[i]);
+		    }
+	}
+    }
   return 0;
 }
 
@@ -168,6 +194,17 @@ int delconn(unsigned int address1,
 	    unsigned short port1, unsigned short port2)
 {
   delete_connection(address1,address2,port1,port2);
+  /* Remove port info from the machine
+     if we are using host models */
+  if (hm)
+    {
+      int i;
+      for(i=0;i<my_num_machines;i++)
+	{
+	  if(my_hosts[i].address == address1)
+	    delete_port(&my_hosts[i],port1);
+	}
+    }
   return 0;
 }
 
@@ -250,7 +287,7 @@ static unsigned int nf_packet_passing(unsigned int hook, struct sk_buff **pskb,
   struct udphdr* udp;
   struct icmphdr *icmp;
   __u32 source,dest,seqnum = 0, acknum = 0;
-  int k, rate_limit, sent_bytes, good_bytes, gbsec;
+  int k, rate_limit, sent_bytes, good_bytes, gbsec, i, j, syns_sent;
 
   do_gettimeofday(&pv);
   down(&s);
@@ -270,11 +307,48 @@ static unsigned int nf_packet_passing(unsigned int hook, struct sk_buff **pskb,
 
   /* Take out ports */
   if (ip->protocol == IPPROTO_IP || ip->protocol == IPPROTO_TCP)
-    {
+    { 
       sport = ntohs(tcp->source);
       dport = ntohs(tcp->dest);
       seqnum = (__u32)ntohl(tcp->seq);
       acknum = (__u32)ntohl(tcp->ack);
+      /* If this is good connection and we are building
+	 host models, update the model */
+      if (tcp->syn && (((source & temp) == (htonl(addr(LOCAL_ADDRESS)) & temp))))
+	printk("----------------New connection, seqnum %u\n",seqnum);
+
+      if(hm)
+	{
+	  for(i=0;i<my_num_machines;i++)
+	    {
+	      /* If I already have machine info */
+	      if(((source & temp) == (htonl(addr(LOCAL_ADDRESS)) & temp)) 
+		 && (my_hosts[i].address == ip->saddr))
+		{
+		  /* If this is new connection */
+		  if (((k=find_port(&my_hosts[i],ntohs(tcp->source))) == NOT_FOUND) && (tcp->syn))
+		    {
+		      /* create new record */
+		      insert_data(&my_hosts[i],ntohs(tcp->source),
+				  ntohl(tcp->seq));
+		      printk("Inserted new connection %x:%d to %x:%d seqnum %u\n",ntohl(source),sport,ntohl(dest),dport,ntohl(tcp->seq));
+		    }
+		  break;
+		}
+	    }
+	  /* Else add new host if it is from our network */
+	  if ((((source & temp) == (htonl(addr(LOCAL_ADDRESS)) & temp)))
+	      && (i == my_num_machines) && (my_num_machines < MAX_MACHINES))
+	    {
+	      my_hosts[i].address = ip->saddr;
+	      init_machine(&my_hosts[i]);
+	      /* create new record, only for SYN packets */
+	      if (tcp->syn)
+		insert_data(&my_hosts[i],ntohs(tcp->source),ntohl(tcp->seq));
+	      my_num_machines++;
+	    }
+	}  
+      
     }
   else if (ip->protocol == IPPROTO_UDP)
     {
@@ -336,6 +410,7 @@ static unsigned int nf_packet_passing(unsigned int hook, struct sk_buff **pskb,
 	  {
 	    /* Rate limited flow */
 	    rate_limit = get_flow(dest,RL);
+	    syns_sent = get_flow(dest,SYNS);
 	    sent_bytes = get_flow(dest,SENT_BYTES_SEC);
 	    good_bytes = get_flow(dest,GOOD_BYTES);
 	    gbsec = get_flow(dest,GOOD_BYTES_SEC);
@@ -343,7 +418,7 @@ static unsigned int nf_packet_passing(unsigned int hook, struct sk_buff **pskb,
 	    /* Good connection, always pass packets */
 	    if ((k = find_connection(source,dest,sport,dport))!=NOT_FOUND)
 	      {
-		update_flow(dest,bytes,OUT,ip->tos!=mark);
+		update_flow(dest,bytes,OUT,ip->tos!=mark,FALSE);
 		update_flow_good(dest,bytes);
 		if (ip->tos == mark)
 		  attack_passed[curstats] += bytes;
@@ -369,15 +444,50 @@ static unsigned int nf_packet_passing(unsigned int hook, struct sk_buff **pskb,
 		   connections have 
 		   sufficient remaining bandwidth */
 		struct timeval tv;
-		int gb;
+		__u32 prediction;
+		int gb, good_packet = FALSE;
 		do_gettimeofday(&tv);
 		gb = 1.5*good_bytes;
+		/* First apply host models if we are using them 
+		   but only for TCP packets */
+		if(hm && (ip->protocol == IPPROTO_TCP))
+		  {
+		    int i;
+		    for(i=0;i<my_num_machines;i++)
+		      {
+			/* If have machine info and it is classified */
+			if(my_hosts[i].address == ip->saddr)
+			{
+			  if(my_hosts[i].os_type != NOS)
+			    {
+			      prediction = 
+				predict_seqnum(&my_hosts[i],my_hosts[i].prev,
+					       tv.tv_sec);
+			      if(verify_prediction(prediction,ntohl(tcp->seq),
+						   my_hosts[i].os_type))
+				{
+				  if(syns_sent+bytes < SYN_RATE)
+				    {
+				      /* Pass packet */
+				      printk("Will pass packet!\n");
+				      good_packet = TRUE;
+				    }
+				  else
+				    printk("Syn rate exhausted %d needed %d\n", syns_sent, syns_sent+bytes);
+			      }
+			      else 
+				printk("Doesn't match, last seqnum %u this one %u predicted %u packet from %x:%d to %x:%d \n",my_hosts[i].seqnum[my_hosts[i].prev],ntohl(tcp->seq),prediction, source, sport, dest, dport);
+			    }
+			  break;
+			}
+		      }
+		  }
 		if (((rate_limit > 0) 
 		     && (((sent_bytes+bytes) < (rate_limit)) 
 			 && ((sent_bytes-gbsec+bytes) < (rate_limit - gb)))) 
-		    || ((rate_limit <= 0) || (drop == FALSE)))
+		    || ((rate_limit <= 0) || (drop == FALSE) || good_packet))
 		  {
-		    update_flow(dest,bytes,OUT,ip->tos!=mark);
+		    update_flow(dest,bytes,OUT,ip->tos!=mark, good_packet);
 		    if (ip->tos == mark)
 		      attack_passed[curstats] += bytes;
 		    else
@@ -402,7 +512,11 @@ static unsigned int nf_packet_passing(unsigned int hook, struct sk_buff **pskb,
 		    if (ip->tos == mark)
 		      attack_dropped[curstats] += bytes;
 		    else
-		      good_dropped[curstats] += bytes;
+		      {
+			good_dropped[curstats] += bytes;
+			printk("Dropping good packet, prediction is %u and seqnum %u\n",
+			       prediction, ntohl(tcp->seq));
+		      }
 		    up(&s);
 		    do_gettimeofday(&tv);
 		    return NF_DROP;
@@ -418,6 +532,7 @@ static struct nf_hook_ops forward_chain = { { NULL, NULL }, nf_packet_passing, P
 int init_module()
 {
   int retval,i;
+  printk("Instaled rl module\n");
   if (!LOCAL_ADDRESS)
   {	
 	printk("LOCAL ADDRESS not set\n");

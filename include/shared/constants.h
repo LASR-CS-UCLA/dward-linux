@@ -37,6 +37,7 @@ enum pack_type{SYN, SYNACK, ACK, DP, FIN, FINACK, RST};
 #define ATT_BYTES      14
 #define FW_PACKETS     15
 #define FW_BYTES       16
+#define SYNS           17
 
 /* Cumulative statistics */
 #define GOOD_DROP      0

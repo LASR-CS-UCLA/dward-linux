@@ -542,8 +542,6 @@ int main(int argc, char** argv)
 {
   int i;
   pthread_t threadp, threadgt, threadrt, threadc, threadpm, threaddef;
-  char *targv[10];
-  int targc = 0;
   FILE* prefixinfo;
 
   timenow = 0;
@@ -601,13 +599,6 @@ int main(int argc, char** argv)
       else if(!strcmp(argv[i],"-abs"))
 	{
 	  ABSOLUTE_TIME = TRUE;
-	}
-      /* Libpcap arguments */
-      else 
-	{
-	  targv[targc] = malloc(strlen(argv[i]));
-	  strcpy(targv[targc],argv[i]);
-	  targc++;
 	}
     }
   /* Load prefix info */

@@ -1,0 +1,3 @@
+ssh -C 131.179.188.104 "cleo/cleo M STOP -F /root/cleo/slaves.txt -T 131.179.189.110 >/dev/null"
+ssh -C 131.179.188.104 "pkill -9 cleo >/dev/null &"
+

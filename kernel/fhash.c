@@ -120,6 +120,8 @@ int get_flow(unsigned int address, int type)
 	  return fs->sum_fwp;
 	case FW_BYTES:
 	  return fs->sum_fwB;
+	case SYNS:
+	  return fs->syns_sent;
 	default:
 	  return 0;
 	}
@@ -147,6 +149,7 @@ long insert_rate_limit(unsigned int address, int rl)
 	struct flow_stats data;
 	struct timeval tv;
 	data.rate_limit = rl;
+	data.syns_sent = 0;
 	data.next_rate_limit = 0;
 	data.sum_sentp = 0;
 	data.sum_sentB = 0;
@@ -187,7 +190,7 @@ long insert_rate_limit(unsigned int address, int rl)
 }
 
 /* Update flow with new packet arrival */
-void update_flow(unsigned int address, int bytes, enum direction dir,int attack)
+void update_flow(unsigned int address, int bytes, enum direction dir,int attack, int syn)
 {
   int index = find(&address, FlowHash);
   if(index != NOT_FOUND)
@@ -197,6 +200,8 @@ void update_flow(unsigned int address, int bytes, enum direction dir,int attack)
 	/* Update all temporary values */
 	if (dir == OUT)
 	  {
+	    if (syn)
+	      fs->syns_sent += bytes;
 	    fs->sentp ++;
 	    fs->sentB += bytes;
 	    if (attack)
@@ -283,6 +288,7 @@ void reset_flows()
 	  struct flow_stats* fs 
 	  = (struct flow_stats*)(FlowHash->entries[i].data);
 	  struct timeval tv;
+	  fs->syns_sent = 0;
 	  fs->sum_sentp += fs->sentp;
 	  fs->sum_sentB += fs->sentB;
 	  fs->sum_recp += fs->recp;

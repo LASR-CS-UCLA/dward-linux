@@ -7,6 +7,7 @@
 struct flow_stats{
   int rate_limit;
   int next_rate_limit;
+  int syns_sent;
   int sentp;
   int sentB;
   int recp;
@@ -44,7 +45,7 @@ unsigned int get_timestamp_sec(unsigned int);
 unsigned int get_timestamp_usec(unsigned int);
 long find_flow(unsigned int);
 long insert_rate_limit(unsigned int, int);
-void update_flow(unsigned int, int, enum direction, int);
+void update_flow(unsigned int, int, enum direction, int, int);
 void update_flow_drop(unsigned int, int, int);
 void update_flow_good(unsigned int, int);
 void reset_flow(unsigned int);
@@ -53,4 +54,12 @@ void reset_flows();
 void delete_flowhash();
 
 #endif
+
+
+
+
+
+
+
+
 

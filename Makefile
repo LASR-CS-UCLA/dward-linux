@@ -26,7 +26,7 @@ OBJS = shared/hash.o \
 
 LIBS = -lcrypto -lpcap -lnsl -lpthread -lm
 
-ALL = shared kernel application dward gui
+ALL = shared kernel application dward 
 
 all: $(ALL)
 

@@ -1,4 +1,4 @@
-sudo insmod /root/dward-linux/kernel/gst.o plen=40
-sudo insmod /root/dward-linux/kernel/rl.o LOCAL_ADDRESS=131.179.187.107 LOCAL_MASK=24
-cd /root/dward-linux
-./dward -s >/root/dward-linux/dward_dump &
+sudo insmod ~root/dward-linux/kernel/gst.o plen=40
+sudo insmod ~root/dward-linux/kernel/rl.o defcom=1 LOCAL_ADDRESS=131.179.188.109 LOCAL_MASK=24
+cd ~root/dward-linux
+./dward -D -s >/root/dward-linux/dward_dump &

@@ -129,9 +129,11 @@ void parse_defcom_message(char* message)
       eat_space(message,&count);
       get_word(message, &count, temp);
       index=find_flow(temp);
+      printf("Attack on %s\n",temp);
       if (index != NOT_FOUND)
 	{
 	  set_alert(inet_addr(temp));
+	  printf("Set alert on %d\n",index);
 	}
     }
   else if (atoi(temp) == 2)
@@ -178,6 +180,7 @@ void receive_defcom()
 	  n=recvfrom(defsock,buf, BUF_SIZE-1, 0,
 			    (struct sockaddr *)&their_addr,&addr_len);
 	  buf[n]=0;
+	  printf("Received from DEFCOM %s\n",buf);
 	  parse_defcom_message(buf);
 	}
     }
